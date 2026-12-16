@@ -1,0 +1,49 @@
+name: Sync Google Drive CSV
+
+on:
+  schedule:
+    - cron: '0 6 * * *'  # Tous les jours à 06h00 UTC
+  workflow_dispatch:      # Permet aussi de lancer manuellement
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download CSV from Google Drive
+        env:
+          FILE_ID: "1nriVLe9AX9YGRE8DO7owDiINOGQcRxZG"
+          FILE_PATH: "BDD.csv"
+        run: |
+          curl -fLsS \
+            "https://drive.google.com/uc?export=download&id=${FILE_ID}" \
+            -o "$FILE_PATH"
+
+          test -s "$FILE_PATH"
+
+          if grep -Eiq '<!doctype html|<html' "$FILE_PATH"; then
+            echo "Erreur : Google Drive a renvoyé une page HTML au lieu du CSV."
+            exit 1
+          fi
+
+      - name: Push updated CSV to GitHub
+        env:
+          FILE_PATH: "BDD.csv"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add "$FILE_PATH"
+
+          if git diff --cached --quiet; then
+            echo "Aucune modification du CSV."
+          else
+            git commit -m "Update CSV from Google Drive"
+            git push
+          fi
