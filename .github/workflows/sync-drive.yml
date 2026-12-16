@@ -2,7 +2,7 @@ name: Sync Google Drive CSV
 
 on:
   schedule:
-    - cron: '0 6 * * *'  # Tous les jours à 06h00 UTC
+    - cron: '0 9,11,16 * * *'  # Tous les jours à 06h00 UTC
   workflow_dispatch:      # Permet aussi de lancer manuellement
 
 permissions:
