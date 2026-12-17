@@ -1,9 +1,10 @@
+```yaml
 name: Sync Google Drive CSV
 
 on:
   schedule:
-    - cron: '0 9,11,16 * * *'  # Tous les jours à 06h00 UTC
-  workflow_dispatch:      # Permet aussi de lancer manuellement
+    - cron: '0 9,11,16 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,34 +17,43 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download CSV from Google Drive
+      - name: Download CSV files from Google Drive
         env:
-          FILE_ID: "1TUqhait3EbCwE7y6e7f9VAF_pv-LeKqB"
-          FILE_PATH: "bbb.csv"
+          FILE_ID_1: "1nriVLe9AX9YGRE8DO7owDiINOGQcRxZG"
+          FILE_ID_2: "1ifWTEJOs8U9FRxKayBnR_HG9gPG4Swzu"
         run: |
-          curl -fLsS \
-            "https://drive.google.com/uc?export=download&id=${FILE_ID}" \
-            -o "$FILE_PATH"
+          download_csv() {
+            FILE_ID="$1"
+            FILE_PATH="$2"
 
-          test -s "$FILE_PATH"
+            echo "Téléchargement de $FILE_PATH..."
 
-          if grep -Eiq '<!doctype html|<html' "$FILE_PATH"; then
-            echo "Erreur : Google Drive a renvoyé une page HTML au lieu du CSV."
-            exit 1
-          fi
+            curl -fLsS \
+              "https://drive.google.com/uc?export=download&id=${FILE_ID}" \
+              -o "$FILE_PATH"
 
-      - name: Push updated CSV to GitHub
-        env:
-          FILE_PATH: "bbb.csv"
+            test -s "$FILE_PATH"
+
+            if grep -Eiq '<!doctype html|<html' "$FILE_PATH"; then
+              echo "Erreur : Google Drive a renvoyé du HTML pour $FILE_PATH."
+              exit 1
+            fi
+          }
+
+          download_csv "$FILE_ID_1" "BDD.csv"
+          download_csv "$FILE_ID_2" "AV.csv"
+
+      - name: Push updated CSV files to GitHub
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add "$FILE_PATH"
+          git add BDD.csv AV.csv
 
           if git diff --cached --quiet; then
-            echo "Aucune modification du CSV."
+            echo "Aucune modification des fichiers CSV."
           else
-            git commit -m "Update CSV from Google Drive"
+            git commit -m "Update CSV files from Google Drive"
             git push
           fi
+```
