@@ -1,9 +1,9 @@
 ```yaml
 name: Sync Google Drive CSV
 
-on:
+'on':
   schedule:
-    - cron: '0 9,11,16 * * *'
+    - cron: "0 9,11,16 * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,27 +17,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download CSV files from Google Drive
+      - name: Download CSV files
         env:
           FILE_ID_1: "1nriVLe9AX9YGRE8DO7owDiINOGQcRxZG"
           FILE_ID_2: "1ifWTEJOs8U9FRxKayBnR_HG9gPG4Swzu"
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
 
           download_csv() {
-            local FILE_ID="$1"
-            local FILE_PATH="$2"
+            local file_id="$1"
+            local file_path="$2"
 
-            echo "Téléchargement de $FILE_PATH..."
+            echo "Téléchargement de ${file_path}"
 
             curl -fLsS \
-              "https://drive.google.com/uc?export=download&id=${FILE_ID}" \
-              -o "$FILE_PATH"
+              "https://drive.google.com/uc?export=download&id=${file_id}" \
+              -o "${file_path}"
 
-            test -s "$FILE_PATH"
+            if [ ! -s "${file_path}" ]; then
+              echo "Erreur : fichier vide ${file_path}"
+              exit 1
+            fi
 
-            if grep -Eiq '<!doctype html|<html' "$FILE_PATH"; then
-              echo "Erreur : Google Drive a renvoyé du HTML pour $FILE_PATH."
+            if grep -Eiq '<!doctype html|<html' "${file_path}"; then
+              echo "Erreur : Google Drive a renvoyé du HTML."
               exit 1
             fi
           }
@@ -45,7 +49,7 @@ jobs:
           download_csv "$FILE_ID_1" "BDD.csv"
           download_csv "$FILE_ID_2" "AV.csv"
 
-      - name: Push updated CSV files to GitHub
+      - name: Push updated CSV files
         run: |
           set -e
 
@@ -55,7 +59,7 @@ jobs:
           git add BDD.csv AV.csv
 
           if git diff --cached --quiet; then
-            echo "Aucune modification des fichiers CSV."
+            echo "Aucune modification."
           else
             git commit -m "Update CSV files from Google Drive"
             git push
