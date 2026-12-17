@@ -1,4 +1,4 @@
-name: Sync Google Drive CSV
+name: Sync Google Drive BBD CSV
 
 on:
   schedule:
