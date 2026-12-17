@@ -22,9 +22,11 @@ jobs:
           FILE_ID_1: "1nriVLe9AX9YGRE8DO7owDiINOGQcRxZG"
           FILE_ID_2: "1ifWTEJOs8U9FRxKayBnR_HG9gPG4Swzu"
         run: |
+          set -e
+
           download_csv() {
-            FILE_ID="$1"
-            FILE_PATH="$2"
+            local FILE_ID="$1"
+            local FILE_PATH="$2"
 
             echo "Téléchargement de $FILE_PATH..."
 
@@ -45,6 +47,8 @@ jobs:
 
       - name: Push updated CSV files to GitHub
         run: |
+          set -e
+
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
